@@ -1,0 +1,54 @@
+{
+  "name": "agentdesk",
+  "productName": "AgentDesk",
+  "version": "0.1.0",
+  "description": "A desktop AI assistant and coding agent powered by the Claude API, with custom skills and agents.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/run.js && node test/hardening.js && node test/popup.js && node test/features.js",
+    "dist": "electron-builder",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.40.0",
+    "@modelcontextprotocol/sdk": "^1.12.0"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.agentdesk.app",
+    "productName": "AgentDesk",
+    "files": [
+      "main.js",
+      "preload.js",
+      "preload-popup.js",
+      "src/**/*",
+      "renderer/**/*",
+      "samples/**/*",
+      "samples/**/.agentdesk-source.json",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg"
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Development"
+    }
+  }
+}

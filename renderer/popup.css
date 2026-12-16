@@ -1,0 +1,67 @@
+/* The small "away" popup. Same palette as the main window (copied here so the popup stays self-contained). */
+:root {
+  color-scheme: light;
+  --bg: #faf9f5; --panel: #f0eee6; --ink: #1f1e1d; --muted: #6b6a68; --line: #e3e0d5;
+  --accent: #c15f3c; --accent-ink: #fff; --code: #1e1e1e;
+  --warn-bg: #fdeccd; --warn-ink: #6b4a00;
+  --good-bg: #d9f2e1; --good-ink: #14532d;
+  --bad-bg: #fbdcdc; --bad-ink: #7f1d1d;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #262624; --panel: #1f1e1d; --ink: #ece9e1; --muted: #a29f97; --line: #3d3c38; --code: #151515;
+  --warn-bg: #4a3a14; --warn-ink: #f5d58a;
+  --good-bg: #17382a; --good-ink: #9be3b6;
+  --bad-bg: #4a2020; --bad-ink: #f6b3b3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    color-scheme: dark;
+    --bg: #262624; --panel: #1f1e1d; --ink: #ece9e1; --muted: #a29f97; --line: #3d3c38; --code: #151515;
+    --warn-bg: #4a3a14; --warn-ink: #f5d58a;
+    --good-bg: #17382a; --good-ink: #9be3b6;
+    --bad-bg: #4a2020; --bad-ink: #f6b3b3;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); overflow: hidden;
+  font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+#root { padding: 8px; }
+#cards { display: flex; flex-direction: column; gap: 8px; }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.card.attn { border-color: var(--accent); }
+.card-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px 4px; -webkit-app-region: drag; }
+.card-head .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.card.done .dot { background: #2f9e5f; }
+.card.attn .dot { background: var(--accent); }
+.card.error .dot { background: #d64545; }
+.card.running .dot { background: #3b82f6; animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.card-title { font-weight: 600; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-status { color: var(--muted); font-size: 12px; padding: 0 10px 4px 26px; }
+.x { -webkit-app-region: no-drag; background: none; border: 0; color: var(--muted); font-size: 16px; cursor: pointer; padding: 0 4px; line-height: 1; }
+.x:hover { color: var(--ink); }
+
+.card-body { padding: 2px 10px 8px; max-height: 190px; overflow: auto; word-break: break-word; }
+.card-body p { margin: 4px 0; }
+.card-body pre, .approval-box { background: var(--bg); border-radius: 6px; padding: 6px 8px; overflow: auto; margin: 4px 0; white-space: pre-wrap; font-size: 12px; }
+.card-body code { font-size: 12px; }
+.you { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+.warning { background: var(--bad-bg); color: var(--bad-ink); border-radius: 6px; padding: 5px 8px; margin: 4px 0; font-weight: 600; }
+pre.diff { white-space: pre; max-height: 130px; padding: 4px 0; }
+pre.diff .dl { display: block; padding: 0 8px; min-height: 1.3em; }
+pre.diff .add { background: var(--good-bg); color: var(--good-ink); }
+pre.diff .del { background: var(--bad-bg); color: var(--bad-ink); }
+pre.diff .sep { color: var(--muted); text-align: center; }
+
+.actions { display: flex; gap: 6px; padding: 0 10px 8px; flex-wrap: wrap; }
+button { font: inherit; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+
+.reply { display: flex; gap: 6px; padding: 0 10px 10px; }
+.reply textarea { flex: 1; resize: none; height: 30px; max-height: 90px; font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; outline: none; }
+.reply textarea:focus { border-color: var(--accent); }

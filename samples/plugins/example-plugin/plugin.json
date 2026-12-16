@@ -1,0 +1,6 @@
+{
+  "name": "example-plugin",
+  "version": "1.0.0",
+  "description": "Example bundle: one skill and one agent. Copy this folder to start your own plugin.",
+  "mcpServers": {}
+}

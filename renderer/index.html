@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: file:; frame-src file:" />
+  <title>AgentDesk</title>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="drag-strip"></div>
+    <button id="new-chat" class="primary">+ New chat</button>
+    <button id="open-library" class="nav-btn">🧩 Plugins &amp; skills</button>
+    <div id="convo-list"></div>
+    <div class="side-foot">
+      <div id="skills-info" class="muted"></div>
+      <div class="foot-row">
+        <button id="open-settings">Settings</button>
+        <button id="theme-toggle" class="icon-btn" title="Switch between day and night mode">🌙</button>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <div class="drag-strip"></div>
+      <div class="title-wrap"><span id="convo-title" class="convo-title">New chat</span><button id="convo-menu-btn" class="icon-btn hidden" title="Chat options">⋯</button></div>
+      <label class="muted">Agent
+        <select id="agent-select"></select>
+      </label>
+      <button id="workspace-btn" title="Folder the agent may read, write and run commands in">No workspace</button>
+      <button id="preview-toggle" class="icon-btn" title="Show or hide the preview panel">Preview ▸</button>
+    </header>
+
+    <div id="messages"></div>
+
+    <footer>
+      <div id="banner" class="banner hidden"></div>
+      <div id="pending" class="pending hidden"></div>
+      <div class="composer">
+        <div class="attach-wrap">
+          <button id="attach-btn" title="Add files or a folder">+</button>
+          <div id="attach-menu" class="menu hidden">
+            <button id="m-files">Upload files</button>
+            <button id="m-folder">Add folder</button>
+          </div>
+        </div>
+        <textarea id="input" rows="1" placeholder="Ask a question or describe what to build…  (Enter to send, Shift+Enter for newline)"></textarea>
+        <button id="send" class="primary">Send</button>
+        <button id="stop" class="hidden">Stop</button>
+      </div>
+      <div class="composer-foot">
+        <span class="muted small">AI can make mistakes. Check important work.</span>
+        <div class="model-pick">
+          <button id="model-btn" title="Choose the model">Model ▾</button>
+          <div id="model-menu" class="menu model-menu hidden"></div>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <aside id="preview" class="hidden">
+    <div id="pv-resizer" title="Drag to resize"></div>
+    <div class="pv-col">
+      <div class="pv-tabs"><div id="pv-tabs"></div><button id="pv-hide" class="icon-btn" title="Hide panel">✕</button></div>
+      <div class="pv-bar">
+        <div class="seg" id="pv-seg">
+          <button id="pv-view">Preview</button><button id="pv-code">Code</button>
+        </div>
+        <button id="pv-reveal" class="icon-btn" title="Show in Finder">📁</button>
+        <span class="spacer"></span>
+        <button id="pv-reload" class="icon-btn" title="Reload">↻</button>
+        <button id="pv-open" class="icon-btn" title="Open with default app (browser for HTML)">Open</button>
+        <button id="pv-copy" class="icon-btn">Copy</button>
+      </div>
+      <div id="pv-body"><div class="pv-empty muted">Files the assistant creates appear here.<br/>Use <b>Preview</b> on an HTML code block to see it rendered.</div></div>
+    </div>
+  </aside>
+
+  <section id="library" class="hidden">
+    <div class="lib-inner">
+      <button id="lib-back" class="link-btn">← Back to chat</button>
+      <h1 class="lib-title">Your plugins</h1>
+      <div class="lib-toolbar">
+        <input id="lib-search" type="search" placeholder="Search skills, connectors and plugins" />
+        <div class="seg" id="lib-tabs">
+          <button data-tab="all" class="on">All</button><button data-tab="connectors">Connectors</button><button data-tab="skills">Skills</button>
+        </div>
+        <div class="add-wrap">
+          <button id="lib-add" class="dark-btn">Add ▾</button>
+          <div id="lib-add-menu" class="menu lib-menu hidden">
+            <button id="add-create-skill">Create skill</button>
+            <button id="add-anthropic">Skills from Anthropic…</button>
+            <button id="add-import-skill">Upload skill folder…</button>
+            <div class="ctx-sep"></div>
+            <button id="add-connector">Add connector</button>
+            <button id="add-plugin">Install plugin from folder…</button>
+          </div>
+        </div>
+      </div>
+      <div id="lib-list"></div>
+    </div>
+  </section>
+
+  <div id="skill-modal" class="modal hidden">
+    <div class="modal-card wide-card">
+      <h2 id="sk-title">Create skill</h2>
+      <div id="sk-draft" class="draft-box">
+        <div class="label-strong">Draft with Claude <span class="muted small">(optional)</span></div>
+        <div class="row"><input id="sk-idea" type="text" placeholder="e.g. turn meeting transcripts into action items" /><button id="sk-draft-btn">Draft</button></div>
+      </div>
+      <label>Name <input id="sk-name" type="text" placeholder="meeting-notes" /></label>
+      <label>Description <span class="muted">(when should the assistant use it?)</span>
+        <input id="sk-desc" type="text" placeholder="Turn raw meeting notes into a summary with action items. Use when the user shares notes or a transcript." />
+      </label>
+      <label>Instructions
+        <textarea id="sk-body" rows="12" placeholder="1. Read the notes.&#10;2. List decisions...&#10;"></textarea>
+      </label>
+      <div id="sk-err" class="key-msg bad pm-err"></div>
+      <div class="row end"><button id="sk-cancel">Cancel</button><button id="sk-save" class="primary">Save skill</button></div>
+    </div>
+  </div>
+
+  <div id="catalog-modal" class="modal hidden">
+    <div class="modal-card wide-card">
+      <h2>Skills from Anthropic</h2>
+      <p class="muted small">Downloaded from <code>github.com/anthropics/skills</code> when you click Install. Skills can include scripts; the assistant always asks before running anything.</p>
+      <div class="row"><input id="cat-search" type="search" placeholder="Search" /><button id="cat-refresh">Refresh</button></div>
+      <div id="cat-list" class="cat-list"></div>
+      <div class="row end"><button id="cat-close" class="primary">Done</button></div>
+    </div>
+  </div>
+
+  <div id="connector-modal" class="modal hidden">
+    <div class="modal-card wide-card">
+      <h2 id="cn-title">Add connector</h2>
+      <p class="muted small">A connector gives the assistant extra tools through MCP. Every tool call asks your permission first.</p>
+      <div id="cn-presets-wrap">
+        <div class="label-strong">Start from a template</div>
+        <div id="cn-presets" class="row"></div>
+      </div>
+      <label>Name <input id="cn-name" type="text" placeholder="my-connector" /></label>
+      <div class="seg" id="cn-type"><button data-type="local" class="on">Local (runs on this computer)</button><button data-type="remote">Remote (URL)</button></div>
+      <div id="cn-local">
+        <label>Command <input id="cn-command" type="text" placeholder="npx" /></label>
+        <label>Arguments <input id="cn-args" type="text" placeholder="-y @modelcontextprotocol/server-memory" /></label>
+        <label>Environment variables <span class="muted">(one KEY=value per line)</span><textarea id="cn-env" rows="3"></textarea></label>
+      </div>
+      <div id="cn-remote" class="hidden">
+        <label>Server URL <input id="cn-url" type="text" placeholder="https://example.com/mcp" /></label>
+        <label>Headers <span class="muted">(one Name: value per line, e.g. Authorization: Bearer …)</span><textarea id="cn-headers" rows="3"></textarea></label>
+        <p class="muted small">Works with servers that accept a token or API key header. Connectors that need a browser sign-in (OAuth) are not supported yet.</p>
+      </div>
+      <p class="muted small">Saved in <code>~/.agentdesk/mcp.json</code>, including any keys you enter, so keep that file private.</p>
+      <div id="cn-err" class="key-msg bad pm-err"></div>
+      <div class="row end"><button id="cn-cancel">Cancel</button><button id="cn-save" class="primary">Save connector</button></div>
+    </div>
+  </div>
+
+  <div id="ctx-menu" class="ctx-menu hidden"></div>
+
+  <div id="input-modal" class="modal hidden">
+    <div class="modal-card small-card">
+      <h2 id="im-title"></h2>
+      <input id="im-input" type="text" />
+      <div class="row end"><button id="im-cancel">Cancel</button><button id="im-ok" class="primary">OK</button></div>
+    </div>
+  </div>
+
+  <div id="project-modal" class="modal hidden">
+    <div class="modal-card">
+      <h2>Project</h2>
+      <label>Name <input id="pm-name" type="text" /></label>
+      <label>Instructions <span class="muted">(added to every chat in this project)</span>
+        <textarea id="pm-instr" rows="6" placeholder="e.g. Use TypeScript. Keep answers short. Our API lives in /apps/api."></textarea>
+      </label>
+      <div>
+        <div class="label-strong">Project folder <span class="muted small">(optional; the assistant can read and write here in this project's chats)</span></div>
+        <div class="row"><code id="pm-folder" class="folder-path"></code><button id="pm-pick">Choose…</button><button id="pm-clear">Clear</button></div>
+      </div>
+      <div id="pm-err" class="key-msg bad pm-err"></div>
+      <div class="row end">
+        <button id="pm-delete" class="hidden danger-btn">Delete project</button>
+        <span class="spacer"></span>
+        <button id="pm-cancel">Cancel</button><button id="pm-save" class="primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings" class="modal hidden">
+    <div class="modal-card">
+      <h2>Settings</h2>
+      <div>
+        <div class="label-strong">Appearance</div>
+        <div class="seg" id="theme-seg">
+          <button data-theme-choice="system">System</button><button data-theme-choice="light">Light</button><button data-theme-choice="dark">Night</button>
+        </div>
+      </div>
+      <label>Anthropic API key <span id="key-status" class="muted"></span>
+        <input id="key-input" type="password" placeholder="sk-ant-…" autocomplete="off" />
+      </label>
+      <div class="row">
+        <button id="key-save" class="primary">Save key</button>
+        <button id="key-clear">Remove key</button>
+      </div>
+      <div id="key-msg" class="key-msg hidden"></div>
+      <label>Model
+        <input id="model-input" type="text" />
+      </label>
+      <div>
+        <div class="label-strong">When I'm in another app and a task finishes or needs permission</div>
+        <div class="seg" id="notify-seg">
+          <button data-notify="popup">Small popup</button><button data-notify="system">Notification</button><button data-notify="off">Off</button>
+        </div>
+        <p class="muted small">The popup floats in the corner. You can reply, allow or deny right there. <button id="notify-test" type="button">Try it</button></p>
+      </div>
+      <label>Max output tokens
+        <input id="tokens-input" type="number" min="256" step="256" />
+      </label>
+      <div>
+        <div class="label-strong">Folders the assistant can access</div>
+        <div id="folder-list" class="folder-list"></div>
+        <p class="muted small">The assistant asks before using any new folder. Remove one here to revoke access.</p>
+      </div>
+      <div>
+        <div class="label-strong">Plugins</div>
+        <div id="plugin-list" class="folder-list"></div>
+        <div class="row">
+          <button id="plugin-install">Install plugin from folder…</button>
+          <button id="plugin-open">Open plugins folder</button>
+          <button id="plugin-reload">Reload</button>
+        </div>
+        <p class="muted small">A plugin bundles skills, agents and MCP tool servers. MCP servers run programs on your computer, so only install plugins you trust. Their tool calls always ask first.</p>
+      </div>
+      <div class="row">
+        <button id="open-home">Open skills &amp; agents folder</button>
+      </div>
+      <p class="muted small">Skills live in <code>~/.agentdesk/skills/&lt;name&gt;/SKILL.md</code> and agents in <code>~/.agentdesk/agents/&lt;name&gt;.md</code>. Restart a chat to pick up changes.</p>
+      <div class="row end"><button id="settings-close" class="primary">Done</button></div>
+    </div>
+  </div>
+
+  <script src="markdown.js"></script>
+  <script src="app.js"></script>
+  <script src="library.js"></script>
+</body>
+</html>

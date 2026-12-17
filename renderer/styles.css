@@ -98,6 +98,27 @@ blockquote { margin: 0.5em 0; padding-left: 12px; border-left: 3px solid var(--l
 .approval pre.diff .add { background: var(--good-bg); color: var(--good-ink); }
 .approval pre.diff .del { background: var(--bad-bg); color: var(--bad-ink); }
 .approval pre.diff .sep { color: var(--muted); text-align: center; }
+/* ---- voice ---- */
+.voice-bar { display: flex; align-items: center; gap: 10px; max-width: 780px; margin: 0 auto 8px; padding: 6px 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 13px; }
+.voice-bar.hidden { display: none; }
+.voice-bar .vdot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; transition: transform .08s; }
+.voice-bar[data-state="listening"] .vdot { background: #2f9e5f; }
+.voice-bar[data-state="hearing"] .vdot { background: var(--accent); }
+.voice-bar[data-state="transcribing"] .vdot, .voice-bar[data-state="preparing"] .vdot, .voice-bar[data-state="working"] .vdot { background: var(--blue); animation: vpulse 1s infinite; }
+.voice-bar[data-state="speaking"] .vdot { background: var(--accent); animation: vpulse .8s infinite; }
+.voice-bar[data-state="error"] { border-color: var(--danger); }
+.voice-bar[data-state="error"] .vdot { background: var(--danger); }
+@keyframes vpulse { 50% { opacity: .35; } }
+#voice-state { font-weight: 600; }
+#voice-heard { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.voice-bar[data-state="error"] #voice-state { flex: 1; font-weight: 400; }
+#mic-btn.on, #talk-btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.voice-list { display: flex; flex-direction: column; gap: 2px; max-height: 150px; overflow: auto; margin: 4px 0 8px; border: 1px solid var(--line); border-radius: 8px; padding: 4px; }
+.voice-row { text-align: left; border: 0; background: none; padding: 4px 8px; border-radius: 6px; cursor: pointer; color: var(--ink); }
+.voice-row:hover { background: var(--panel); }
+.voice-row.on { background: var(--accent); color: var(--accent-ink); }
+label.inline { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
 .note.usage { font-size: 12px; opacity: .8; }
 .note button.continue { margin-left: 8px; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }

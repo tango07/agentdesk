@@ -6,7 +6,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test/run.js && node test/hardening.js && node test/popup.js && node test/features.js",
+    "test": "node test/run.js && node test/hardening.js && node test/popup.js && node test/voice.js && node test/voice-flow.js && node test/voice-ui.js && node test/stt.js && node test/features.js",
     "dist": "electron-builder",
     "dist:mac": "electron-builder --mac",
     "dist:win": "electron-builder --win",
@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.40.0",
+    "@huggingface/transformers": "^4.3.2",
     "@modelcontextprotocol/sdk": "^1.12.0"
   },
   "devDependencies": {
@@ -33,11 +34,23 @@
       "samples/**/.agentdesk-source.json",
       "package.json"
     ],
+    "asarUnpack": [
+      "src/stt-worker.js",
+      "node_modules/onnxruntime-node/**/*",
+      "node_modules/onnxruntime-common/**/*",
+      "node_modules/sharp/**/*",
+      "node_modules/@img/**/*"
+    ],
     "mac": {
       "category": "public.app-category.developer-tools",
       "target": [
         "dmg"
-      ]
+      ],
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "AgentDesk uses the microphone for voice input. Speech is recognized on your computer and is never sent anywhere."
+      },
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist"
     },
     "win": {
       "target": [

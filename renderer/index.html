@@ -38,6 +38,14 @@
     <footer>
       <div id="banner" class="banner hidden"></div>
       <div id="pending" class="pending hidden"></div>
+      <div id="voice-bar" class="voice-bar hidden" data-state="off">
+        <i id="voice-dot" class="vdot"></i>
+        <span id="voice-state"></span>
+        <span id="voice-heard" class="muted"></span>
+        <button id="voice-mic-settings" class="hidden" type="button">Open microphone settings</button>
+        <button id="voice-skip" class="hidden" type="button" title="Stop speaking (Esc)">Skip</button>
+        <button id="voice-end" type="button" title="Turn voice off">End voice</button>
+      </div>
       <div class="composer">
         <div class="attach-wrap">
           <button id="attach-btn" title="Add files or a folder">+</button>
@@ -47,6 +55,8 @@
           </div>
         </div>
         <textarea id="input" rows="1" placeholder="Ask a question or describe what to build…  (Enter to send, Shift+Enter for newline)"></textarea>
+        <button id="mic-btn" class="icon-btn" type="button" title="Dictate: click, speak, pause. Your words appear in the box.">🎙</button>
+        <button id="talk-btn" class="icon-btn" type="button" title="Hands-free: talk to the assistant and hear the replies">Talk</button>
         <button id="send" class="primary">Send</button>
         <button id="stop" class="hidden">Stop</button>
       </div>
@@ -215,6 +225,21 @@
         </div>
         <p class="muted small">The popup floats in the corner. You can reply, allow or deny right there. <button id="notify-test" type="button">Try it</button></p>
       </div>
+      <div>
+        <div class="label-strong">Voice</div>
+        <p class="muted small">Speech is recognized on this computer; your audio is never sent anywhere. The model is downloaded once, after asking.</p>
+        <div class="muted small">Recognition</div>
+        <div class="seg" id="voice-model-seg">
+          <button data-voice-model="fast" type="button">Fast</button><button data-voice-model="accurate" type="button">Accurate</button>
+        </div>
+        <label class="inline"><input id="voice-speak" type="checkbox" /> Speak replies aloud in hands-free mode</label>
+        <div class="muted small">Speaking speed</div>
+        <div class="seg" id="voice-rate-seg">
+          <button data-voice-rate="0.85" type="button">Slow</button><button data-voice-rate="1" type="button">Normal</button><button data-voice-rate="1.2" type="button">Fast</button>
+        </div>
+        <div class="muted small">Voice <button id="voice-test" type="button">Test</button></div>
+        <div id="voice-list" class="voice-list"></div>
+      </div>
       <label>Max output tokens
         <input id="tokens-input" type="number" min="256" step="256" />
       </label>
@@ -244,5 +269,7 @@
   <script src="markdown.js"></script>
   <script src="app.js"></script>
   <script src="library.js"></script>
+  <script src="voice-core.js"></script>
+  <script src="voice.js"></script>
 </body>
 </html>

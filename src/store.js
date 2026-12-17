@@ -40,7 +40,7 @@ function writeJSON(file, value, { backup = true } = {}) {
   }
 }
 
-const DEFAULTS = { model: 'claude-sonnet-5-5', maxTokens: 16000, workspace: '', folders: [], disabledPlugins: [], theme: 'system', disabledSkills: [], deletedBundled: [], disabledConnectors: [] };
+const DEFAULTS = { voiceModel: 'fast', voiceSpeak: true, voiceRate: 1, voiceName: '', model: 'claude-sonnet-5-5', maxTokens: 16000, workspace: '', folders: [], disabledPlugins: [], theme: 'system', disabledSkills: [], deletedBundled: [], disabledConnectors: [] };
 
 function getSettings() {
   const saved = readJSON(path.join(dir(), 'settings.json'), {});

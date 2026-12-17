@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, nativeTheme, Notification, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, nativeTheme, Notification, screen, session, systemPreferences } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -10,6 +10,7 @@ const { runAgent } = require('./src/agent');
 const { toolDefs, executeTool, expandHome, PARALLEL_SAFE } = require('./src/tools');
 const { rememberKey, isPreApproved } = require('./src/policy');
 const notifyLib = require('./src/notify');
+const { SttService, MODELS: STT_MODELS } = require('./src/stt');
 const { McpManager } = require('./src/mcp');
 const attach = require('./src/attachments');
 const preview = require('./src/preview');
@@ -125,6 +126,89 @@ function createWindow() {
   win.on('focus', () => { if (pendingApprovals.size === 0) hidePopup(); });
   win.on('closed', () => { if (popupAlive()) popupWin.destroy(); });   // a hidden popup must not keep the app alive
 }
+
+// ---------- browser permissions ----------
+// Electron grants every web permission by default. Keep that for harmless things, but the microphone is only
+// for the app's own main page (never the preview iframe, a link, or the popup), and the risky ones are refused.
+const DENIED_PERMISSIONS = new Set(['geolocation', 'notifications', 'midi', 'midiSysex', 'openExternal', 'hid', 'serial', 'usb',
+  'display-capture', 'idle-detection', 'window-management', 'fileSystem', 'pointerLock', 'clipboard-read']);
+function mayUseMic(wc, details) {
+  const types = (details && details.mediaTypes) || [];
+  return !!win && !win.isDestroyed() && wc === win.webContents
+    && (!details || details.isMainFrame !== false)
+    && types.every((t) => t === 'audio');   // never camera or screen
+}
+function installPermissionHandlers() {
+  const ses = session.defaultSession;
+  ses.setPermissionRequestHandler((wc, permission, callback, details) => {
+    if (permission === 'media') return callback(mayUseMic(wc, details));
+    callback(!DENIED_PERMISSIONS.has(permission));
+  });
+  ses.setPermissionCheckHandler((wc, permission, _origin, details) => {
+    if (permission === 'media') return mayUseMic(wc, details || {});
+    return !DENIED_PERMISSIONS.has(permission);
+  });
+}
+
+// ---------- voice: on-device speech-to-text ----------
+let stt = null;
+const sttService = () => stt || (stt = new SttService({ cacheDir: path.join(app.getPath('userData'), 'models') }));
+let sttPreparing = null;
+const sttModelKey = () => store.getSettings().voiceModel;
+const micStatus = () => (process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('microphone') : 'granted');
+
+ipcMain.handle('voice:status', () => ({
+  model: sttService().info(sttModelKey()),
+  models: Object.entries(STT_MODELS).map(([key, m]) => ({ key, label: m.label, mb: m.mb, downloaded: sttService().isDownloaded(key) })),
+  mic: micStatus(),
+}));
+
+// Ask for the microphone (macOS shows its own prompt the first time). Returns the resulting status.
+ipcMain.handle('voice:mic', async () => {
+  if (process.platform === 'darwin' && micStatus() === 'not-determined') {
+    try { await systemPreferences.askForMediaAccess('microphone'); } catch {}
+  }
+  return micStatus();
+});
+ipcMain.handle('voice:open-mic-settings', () => {
+  if (process.platform === 'darwin') shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone');
+  else if (process.platform === 'win32') shell.openExternal('ms-settings:privacy-microphone');
+});
+
+// Download (after asking) and load the speech model. Safe to call repeatedly.
+ipcMain.handle('voice:prepare', async () => {
+  const svc = sttService();
+  const key = sttModelKey();
+  const m = svc.info(key);
+  if (m.loaded) return { ok: true };
+  if (sttPreparing) return sttPreparing;
+  sttPreparing = (async () => {
+    if (!m.downloaded) {
+      const r = await dialog.showMessageBox(win, {
+        type: 'question', buttons: ['Download', 'Cancel'], defaultId: 0, cancelId: 1,
+        message: `Download the speech model (about ${m.mb} MB)?`,
+        detail: 'Voice input is recognized on your computer, so your audio is never sent anywhere. The model is downloaded once from huggingface.co.',
+      });
+      if (r.response !== 0) return { ok: false, cancelled: true };
+    }
+    svc.onProgress = (p) => { if (win && !win.isDestroyed()) win.webContents.send('voice:progress', { progress: p.progress, file: p.file }); };
+    try { await svc.load(key); return { ok: true }; }
+    catch (e) {
+      const offline = /fetch|network|ENOTFOUND|EAI_AGAIN|getaddrinfo|ECONN|offline/i.test(e.message);
+      return { ok: false, error: offline ? 'Could not download the speech model. Check your internet connection and try again.' : 'Speech recognition could not start: ' + e.message };
+    }
+  })();
+  try { return await sttPreparing; } finally { sttPreparing = null; }
+});
+
+ipcMain.handle('voice:transcribe', async (_e, audio) => {
+  try {
+    if (!(audio instanceof Float32Array) && !(audio instanceof ArrayBuffer)) return { ok: false, error: 'Bad audio data.' };
+    const samples = audio instanceof Float32Array ? audio : new Float32Array(audio);
+    return { ok: true, text: await sttService().transcribe(samples, sttModelKey()) };
+  } catch (e) { return { ok: false, error: e.message || String(e) }; }
+});
+app.on('before-quit', () => { if (stt) stt.dispose(); });
 
 // ---------- "while you were away" popup ----------
 // When a task finishes (or needs a permission click) while AgentDesk is not the focused window, a small
@@ -254,6 +338,7 @@ app.whenReady().then(() => {
   skillsLib.seedDefaults(path.join(__dirname, 'samples'));
   skillsLib.seedBundledSkills(path.join(__dirname, 'samples'), store.getSettings().deletedBundled);
   nativeTheme.themeSource = store.getSettings().theme || 'system';
+  installPermissionHandlers();
   createWindow();
   syncMcp();   // connect plugin/MCP servers in the background
   app.on('activate', () => { if (!win || win.isDestroyed()) createWindow(); else if (!win.isVisible()) win.show(); });

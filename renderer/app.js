@@ -715,8 +715,9 @@ async function sendMessage() {
   setRunning(true);
   const projectId = newChatProject;
   newChatProject = null;
+  if (window.voice) window.voice.onRunStarted();
   const res = await window.api.send({ convoId, text, agentName: $('agent-select').value, attachmentIds: sent.map((a) => a.id), projectId });
-  if (res && res.error) { addNote(res.error, 'error'); setRunning(false); }
+  if (res && res.error) { addNote(res.error, 'error'); setRunning(false); if (window.voice) window.voice.onRunDone({ error: res.error }); }
   refreshSidebar();
 }
 
@@ -749,10 +750,10 @@ window.api.onEvent((evt) => {
       finishTool(evt.id, evt.content, evt.is_error);
       if (evt.file && !evt.is_error) openPreview(evt.file);   // files the agent writes open in the side panel
       break;
-    case 'approval': addApproval(evt); break;
-    case 'folder_request': addFolderRequest(evt); break;
+    case 'approval': addApproval(evt); if (window.voice) window.voice.onApproval(evt); break;
+    case 'folder_request': addFolderRequest(evt); if (window.voice) window.voice.onApproval(evt); break;
     case 'turn_start': curText = null; break;
-    case 'error': addNote(evt.message, 'error'); setRunning(false); break;
+    case 'error': addNote(evt.message, 'error'); setRunning(false); if (window.voice) window.voice.onRunDone({ error: evt.message }); break;
     case 'context_trimmed':
       addNote(`This chat is getting long: cleared ${evt.cleared} old tool output${evt.cleared === 1 ? '' : 's'} (${fmtTokens(Math.round(evt.chars / 3.5))} tokens) from what the assistant sees. Your view is unchanged.`, 'hint');
       break;
@@ -768,6 +769,7 @@ window.api.onEvent((evt) => {
       if (evt.usage) addUsageNote(evt.usage, evt.chatUsage);
       setRunning(false);
       refreshSidebar();
+      if (window.voice) window.voice.onRunDone({ stopped: !!evt.stopped, text: evt.finalText });
       break;
   }
 });
@@ -1107,6 +1109,7 @@ async function openSettings() {
   $('model-input').value = s.model;
   $('tokens-input').value = s.maxTokens;
   paintNotifySeg(s.notify || 'popup');
+  if (window.paintVoiceSettings) window.paintVoiceSettings();
   $('key-input').value = '';
   $('key-status').textContent = s.hasKey ? '(saved securely)' : '(not set)';
   setKeyMsg('', '');

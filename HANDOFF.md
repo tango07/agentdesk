@@ -124,6 +124,18 @@ README.md          user-facing docs
 - Main window shows popup-started runs only as "working" + permission cards, then reloads the chat on done (no live streaming of those).
 - NOT verified in a real Electron window: `setVisibleOnAllWorkspaces(..., {visibleOnFullScreen:true})` on macOS can hide the Dock icon (code calls `app.dock.show()` afterwards), popup position/size, and system notification clicks. `test/popup.js` covers the popup page with jsdom (run with `NODE_PATH=<folder containing jsdom>`; skipped when jsdom is absent).
 
+## Voice (dictation + hands-free), built 2026-12-17
+
+- **New dependency:** `@huggingface/transformers` (^4.3.2). Run `npm install` after pulling. It was deliberately NOT installed from the Linux sandbox (wrong native binaries for the Mac's `node_modules`).
+- **Speech-to-text is on-device Whisper** (`src/stt.js` + `src/stt-worker.js`, a worker thread; q8 models `Xenova/whisper-tiny.en` 42 MB "Fast" or `whisper-base.en` ~80 MB "Accurate"). English only. First use asks before downloading (dialog in `voice:prepare`), cached in `userData/models`. Verified in the sandbox with a real recording through the worker.
+- **Speech out** is the browser's `speechSynthesis` (OS voices, offline). `pickVoice` prefers Premium/Enhanced and well-known voices; Settings > Voice lets you pick one, plus speed, and "speak replies" on/off.
+- **Controller** `renderer/voice.js` (`createVoice(deps)`, all outside things injected) + pure logic `renderer/voice-core.js` (VAD with adaptive noise floor, 48k->16k downsample, Whisper-hallucination filter ("you", "[BLANK_AUDIO]"), `speakableText` that drops code/URLs/markdown, sentence splitting, voice picking). Composer has a 🎙 dictate button (fills the box, never sends) and a **Talk** hands-free button; a bar above the composer shows state (Listening / Hearing / Transcribing / Working / Speaking), Skip (also Esc) and End voice.
+- **Hands-free loop:** listening -> hearing -> transcribing -> working -> speaking -> listening. The mic is ignored while working/speaking (no echo loop; no barge-in yet). **Voice never answers permission requests**: it announces "I need your permission, check the screen" and waits for a click. If you are mid-run and speak, the words go into the box instead of sending.
+- **Mic permission:** `systemPreferences.askForMediaAccess`, status via `voice:status`; a session permission handler now allows the microphone only for the main page's top frame (audio only, never camera/screen) and denies a list of risky permissions (geolocation, notifications, usb, clipboard-read...). Packaging: `NSMicrophoneUsageDescription` + `build/entitlements.mac.plist` (audio-input, disable-library-validation for onnxruntime) + `asarUnpack` for the worker and onnxruntime/sharp.
+- **Tests:** `test/voice.js` (core), `test/voice-flow.js` (controller, mutation-checked), `test/voice-ui.js` (page wiring, needs jsdom), `test/stt.js` (real model; skips without the package/network; `STT_SAMPLE=<f32 16k raw>` checks real speech).
+- **NOT verified in a real Electron window / on a real mic:** getUserMedia + ScriptProcessor capture, macOS permission prompt, `speechSynthesis` voices in Electron, VAD thresholds on a real microphone (tune `VAD` defaults in voice-core.js: `minThreshold` 0.012, `factor` 3, `endSilenceMs` 1100), the model-download dialog, and the packaged build (worker inside asar, onnxruntime unpack).
+- Ideas not built: barge-in (talk over the assistant), wake word, multilingual Whisper, a read-aloud button on any message, streaming transcription.
+
 ## Good next steps
 
 1. Run the app and eyeball: Plugins page dialogs, preview panel with a generated HTML page, night mode on every screen.
